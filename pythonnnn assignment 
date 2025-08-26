@@ -1,0 +1,114 @@
+import tkinter as tk
+from tkinter import messagebox
+
+# -------------------------
+# Menu stored as dictionary
+# -------------------------
+menu = {
+    "Starters": {"Spring Rolls": 150, "Garlic Bread": 120, "Soup": 100},
+    "Main Course": {"Veg Burger": 250, "Paneer Butter Masala": 350, "Chicken Curry": 400},
+    "Desserts": {"Ice Cream": 120, "Brownie": 180, "Gulab Jamun": 90},
+    "Drinks": {"Cold Coffee": 150, "Mojito": 180, "Tea": 50}
+}
+
+# -------------------------
+# Global variables
+# -------------------------
+cart = {}
+total_bill = 0
+
+# -------------------------
+# Cart Functions
+# -------------------------
+def add_to_cart(item, price):
+    global total_bill
+    cart[item] = cart.get(item, {"price": price, "qty": 0})
+    cart[item]["qty"] += 1
+    total_bill += price
+    update_cart()
+
+def remove_from_cart():
+    global total_bill
+    selection = cart_list.curselection()
+    if not selection:
+        messagebox.showwarning("No Selection", "Select an item to remove!")
+        return
+    item_name = cart_list.get(selection[0]).split(" x")[0]
+    if cart[item_name]["qty"] > 1:
+        cart[item_name]["qty"] -= 1
+    else:
+        del cart[item_name]
+    total_bill -= menu_lookup[item_name]
+    update_cart()
+
+def clear_cart():
+    global cart, total_bill
+    cart, total_bill = {}, 0
+    update_cart()
+
+def update_cart():
+    cart_list.delete(0, tk.END)
+    for item, d in cart.items():
+        cart_list.insert(tk.END, f"{item} x{d['qty']} = Rs {d['price'] * d['qty']}")
+    total_label.config(text=f"Total: Rs {total_bill}")
+
+def checkout():
+    if not cart:
+        messagebox.showwarning("Empty Cart", "No items in the cart!")
+        return
+    summary = "\n".join([f"{i} x{d['qty']} = Rs {d['price'] * d['qty']}" for i, d in cart.items()])
+    messagebox.showinfo("Order Summary", f"{summary}\n\nTotal Bill: Rs {total_bill}")
+
+# -------------------------
+# Build GUI
+# -------------------------
+root = tk.Tk()
+root.title("Digital Menu Card")
+root.geometry("950x600")
+
+# Title
+tk.Label(root, text="🍴 Digital Menu Card 🍴", font=("Arial", 20, "bold"), bg="#ff7043", fg="white").pack(fill="x")
+
+# Frames
+menu_frame = tk.Frame(root)
+menu_frame.pack(side="left", padx=10, pady=10)
+cart_frame = tk.Frame(root, bd=2, relief="ridge")
+cart_frame.pack(side="right", padx=10, pady=10, fill="y")
+
+# Cart Section
+tk.Label(cart_frame, text="🛒 Your Cart", font=("Arial", 16, "bold")).pack(pady=5)
+cart_list = tk.Listbox(cart_frame, width=40, height=20, font=("Arial", 12))
+cart_list.pack(pady=5)
+
+total_label = tk.Label(cart_frame, text="Total: Rs 0", font=("Arial", 14, "bold"), fg="green")
+total_label.pack(pady=5)
+
+tk.Button(cart_frame, text="Checkout", bg="green", fg="white", command=checkout).pack(pady=5, fill="x")
+tk.Button(cart_frame, text="Remove Item", bg="red", fg="white", command=remove_from_cart).pack(pady=5, fill="x")
+tk.Button(cart_frame, text="Clear Cart", bg="#ff7043", fg="white", command=clear_cart).pack(pady=5, fill="x")
+
+# -------------------------
+# Menu Section
+# -------------------------
+menu_lookup = {}  # to quickly find prices
+colors = ["#ffe0b2", "#c8e6c9", "#bbdefb", "#f8bbd0"]
+color_index = 0
+
+for category, items in menu.items():
+    tk.Label(menu_frame, text=f"{category}", font=("Arial", 14, "bold")).pack(pady=5)
+    cat_frame = tk.Frame(menu_frame)
+    cat_frame.pack(pady=5)
+
+    for item, price in items.items():
+        menu_lookup[item] = price
+        frame = tk.Frame(cat_frame, bd=2, relief="groove", bg=colors[color_index % len(colors)])
+        frame.pack(side="left", padx=5, pady=5)
+
+        tk.Label(frame, text=item, font=("Arial", 12, "bold"), bg=colors[color_index % len(colors)]).pack(padx=10, pady=2)
+        tk.Label(frame, text=f"Rs {price}", bg=colors[color_index % len(colors)]).pack()
+        tk.Button(frame, text="Add", bg="#ff7043", fg="white", 
+                  command=lambda i=item, p=price: add_to_cart(i, p)).pack(pady=5)
+
+    color_index += 1
+
+root.mainloop()
